@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-mdv
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.mdvmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-mdv")
+  (:iri-base "https://itonami.cloud/ns/mdv-market-entry-compliance#")
+
+  (class :mdv-market-entry-compliance/MarketEntryIntake
+    (:extends [:kotoba/Resource])
+    (:implements [:mdv-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :mdv-market-entry-compliance/entityId)
+    (:required [:mdv-market-entry-compliance/entityId :mdv-market-entry-compliance/submitterName :mdv-market-entry-compliance/submitterRegistrationNumber :mdv-market-entry-compliance/submissionTimestamp :mdv-market-entry-compliance/procurementCategory :mdv-market-entry-compliance/estimatedContractValue])
+    (:invariant "An intake must transition through intake -> advise -> govern -> decide; no phase may be skipped.")
+    (:meaning "Governs the state transitions of a market-entry intake from submission through decision."))
+
+  (class :mdv-market-entry-compliance/ComplianceGovernanceCheck
+    (:extends [:kotoba/Resource])
+    (:implements [:mdv-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :mdv-market-entry-compliance/entityId)
+    (:required [:mdv-market-entry-compliance/entityId :mdv-market-entry-compliance/checkCode :mdv-market-entry-compliance/checkResult :mdv-market-entry-compliance/confidenceScore :mdv-market-entry-compliance/evidenceLinks :mdv-market-entry-compliance/evaluationTimestamp])
+    (:invariant "A MarketEntryDecision cannot be created unless all 7 ComplianceGovernanceCheck records exist for the associated intake.")
+    (:meaning "Ensures that all 7 compliance checks are evaluated before a decision is rendered."))
+
+  (class :mdv-market-entry-compliance/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:mdv-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :mdv-market-entry-compliance/entityId)
+    (:required [:mdv-market-entry-compliance/entityId :mdv-market-entry-compliance/eventCode :mdv-market-entry-compliance/actorId :mdv-market-entry-compliance/eventTimestamp :mdv-market-entry-compliance/payloadHash :mdv-market-entry-compliance/immutable])
+    (:invariant "AuditLedgerEntry records with immutable=true must never be modified or deleted after creation.")
+    (:meaning "Enforces append-only semantics on the audit ledger."))
+
+  (class :mdv-market-entry-compliance/PhaseRolloutGate
+    (:extends [:kotoba/Resource])
+    (:implements [:mdv-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :mdv-market-entry-compliance/entityId)
+    (:required [:mdv-market-entry-compliance/entityId :mdv-market-entry-compliance/currentPhase :mdv-market-entry-compliance/gateStatus :mdv-market-entry-compliance/approvalRequired :mdv-market-entry-compliance/lastTransitionTimestamp :mdv-market-entry-compliance/transitionReason])
+    (:invariant "PhaseRolloutGate.currentPhase must be monotonically non-decreasing; regression is prohibited.")
+    (:meaning "Guarantees that the rollout phase only advances forward."))
+
+  (class :mdv-market-entry-compliance/RegulatoryFact
+    (:extends [:kotoba/Resource])
+    (:implements [:mdv-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :mdv-market-entry-compliance/entityId)
+    (:required [:mdv-market-entry-compliance/entityId :mdv-market-entry-compliance/sourceDomain :mdv-market-entry-compliance/regulationName :mdv-market-entry-compliance/issuingAuthority :mdv-market-entry-compliance/verified :mdv-market-entry-compliance/lastVerifiedTimestamp])
+    (:invariant "A ComplianceGovernanceCheck with checkResult=fail must reference at least one RegulatoryFact with verified=true.")
+    (:meaning "Ensures compliance checks are grounded in verified regulatory sources."))
+
+  (class :mdv-market-entry-compliance/MarketEntryDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:mdv-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :mdv-market-entry-compliance/entityId)
+    (:required [:mdv-market-entry-compliance/entityId :mdv-market-entry-compliance/decisionCode :mdv-market-entry-compliance/decidedTimestamp :mdv-market-entry-compliance/governorVerdict :mdv-market-entry-compliance/requiresApproval :mdv-market-entry-compliance/decisionRationale])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "The final decision record produced by the StateGraph pipeline for a market-entry submission."))
+
+  (relation :mdv-market-entry-compliance/intakeHasGovernanceChecks
+    (:from :mdv-market-entry-compliance/MarketEntryIntake)
+    (:to :mdv-market-entry-compliance/ComplianceGovernanceCheck)
+    (:foreign-key :mdv-market-entry-compliance/entityId))
+
+  (relation :mdv-market-entry-compliance/governanceCheckInformsDecision
+    (:from :mdv-market-entry-compliance/ComplianceGovernanceCheck)
+    (:to :mdv-market-entry-compliance/MarketEntryDecision)
+    (:foreign-key :mdv-market-entry-compliance/entityId))
+
+  (relation :mdv-market-entry-compliance/decisionLoggedToAudit
+    (:from :mdv-market-entry-compliance/MarketEntryDecision)
+    (:to :mdv-market-entry-compliance/AuditLedgerEntry)
+    (:foreign-key :mdv-market-entry-compliance/entityId))
+
+  (relation :mdv-market-entry-compliance/regulatoryFactSupportsCheck
+    (:from :mdv-market-entry-compliance/RegulatoryFact)
+    (:to :mdv-market-entry-compliance/ComplianceGovernanceCheck)
+    (:foreign-key :mdv-market-entry-compliance/entityId))
+
+  (relation :mdv-market-entry-compliance/phaseGateControlsDecision
+    (:from :mdv-market-entry-compliance/PhaseRolloutGate)
+    (:to :mdv-market-entry-compliance/MarketEntryDecision)
+    (:foreign-key :mdv-market-entry-compliance/entityId))
+
+  (action :mdv-market-entry-compliance/submit-market-entry-intake
+    (:target :mdv-market-entry-compliance/MarketEntryIntake)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new market-entry intake record and triggers the StateGraph pipeline (intake -> advise -> govern -> decide)."))
+
+  (action :mdv-market-entry-compliance/evaluate-compliance-check
+    (:target :mdv-market-entry-compliance/ComplianceGovernanceCheck)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Runs a single governance check (one of the 7 checks) against an intake and records the result."))
+
+  (action :mdv-market-entry-compliance/append-audit-ledger-entry
+    (:target :mdv-market-entry-compliance/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the append-only audit ledger for any state-changing action."))
+
+  (action :mdv-market-entry-compliance/advance-phase-rollout-gate
+    (:target :mdv-market-entry-compliance/PhaseRolloutGate)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions the rollout gate to the next phase (0->1->2->3) with optional human approval."))
+
+  (action :mdv-market-entry-compliance/verify-regulatory-fact
+    (:target :mdv-market-entry-compliance/RegulatoryFact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Re-verifies a regulatory fact against its cited government source domain and updates the verification timestamp."))
+
+  (action :mdv-market-entry-compliance/render-market-entry-decision
+    (:target :mdv-market-entry-compliance/MarketEntryDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Produces the final commit, hold, or request-approval decision from the aggregated governance check results."))
+
+)
