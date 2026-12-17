@@ -8,14 +8,20 @@ import type {
 } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 
-export namespace advancePhaseRolloutGate {
+export namespace recordCrosswalkEdge {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    approvalRequired: {
-      displayName: 'ApprovalRequired';
+    canonicalTargetId: {
+      displayName: 'CanonicalTargetId';
       multiplicity: false;
-      nullable: false;
-      type: 'boolean';
+      nullable: true;
+      type: 'string';
+    };
+    conceptNodeId: {
+      displayName: 'ConceptNodeId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
     };
     createdAt: {
       displayName: 'CreatedAt';
@@ -23,11 +29,11 @@ export namespace advancePhaseRolloutGate {
       nullable: false;
       type: 'timestamp';
     };
-    currentPhase: {
-      displayName: 'CurrentPhase';
+    crosswalkEdgeId: {
+      displayName: 'CrosswalkEdgeId';
       multiplicity: false;
       nullable: false;
-      type: 'integer';
+      type: 'string';
     };
     egressPermitted: {
       displayName: 'EgressPermitted';
@@ -35,20 +41,8 @@ export namespace advancePhaseRolloutGate {
       nullable: false;
       type: 'boolean';
     };
-    entityId: {
-      displayName: 'EntityId';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
     executionMode: {
       displayName: 'ExecutionMode';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    gateStatus: {
-      displayName: 'GateStatus';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -59,16 +53,34 @@ export namespace advancePhaseRolloutGate {
       nullable: false;
       type: 'string';
     };
-    lastTransitionTimestamp: {
-      displayName: 'LastTransitionTimestamp';
+    mappingRelation: {
+      displayName: 'MappingRelation';
       multiplicity: false;
-      nullable: true;
-      type: 'timestamp';
+      nullable: false;
+      type: 'string';
     };
-    transitionReason: {
-      displayName: 'TransitionReason';
+    ontologyVerificationState: {
+      displayName: 'OntologyVerificationState';
       multiplicity: false;
       nullable: true;
+      type: 'string';
+    };
+    repositoryAnchorId: {
+      displayName: 'RepositoryAnchorId';
+      multiplicity: false;
+      nullable: true;
+      type: 'string';
+    };
+    targetConceptCode: {
+      displayName: 'TargetConceptCode';
+      multiplicity: false;
+      nullable: false;
+      type: 'string';
+    };
+    targetSchemeCode: {
+      displayName: 'TargetSchemeCode';
+      multiplicity: false;
+      nullable: false;
       type: 'string';
     };
     updatedAt: {
@@ -86,28 +98,32 @@ export namespace advancePhaseRolloutGate {
   };
 
   /**
-   * Transitions the rollout gate to the next phase (0->1->2->3) with optional human approval.
+   * Record a verified crosswalk edge from ISO3166-MDV.
    */
   export interface Params {
-    readonly approvalRequired: ActionParam.PrimitiveType<'boolean'>;
+    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly conceptNodeId?: ActionParam.PrimitiveType<'string'> | null;
 
     readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly currentPhase: ActionParam.PrimitiveType<'integer'>;
+    readonly crosswalkEdgeId: ActionParam.PrimitiveType<'string'>;
 
     readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
 
-    readonly entityId: ActionParam.PrimitiveType<'string'>;
-
     readonly executionMode: ActionParam.PrimitiveType<'string'>;
-
-    readonly gateStatus: ActionParam.PrimitiveType<'string'>;
 
     readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
 
-    readonly lastTransitionTimestamp?: ActionParam.PrimitiveType<'timestamp'> | null;
+    readonly mappingRelation: ActionParam.PrimitiveType<'string'>;
 
-    readonly transitionReason?: ActionParam.PrimitiveType<'string'> | null;
+    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
+
+    readonly targetConceptCode: ActionParam.PrimitiveType<'string'>;
+
+    readonly targetSchemeCode: ActionParam.PrimitiveType<'string'>;
 
     readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
 
@@ -117,68 +133,70 @@ export namespace advancePhaseRolloutGate {
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Transitions the rollout gate to the next phase (0->1->2->3) with optional human approval.
+     * Record a verified crosswalk edge from ISO3166-MDV.
      */
     applyAction<OP extends ApplyActionOptions>(
-      args: advancePhaseRolloutGate.Params,
+      args: recordCrosswalkEdge.Params,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
 
     batchApplyAction<OP extends ApplyBatchActionOptions>(
-      args: ReadonlyArray<advancePhaseRolloutGate.Params>,
+      args: ReadonlyArray<recordCrosswalkEdge.Params>,
       options?: OP,
     ): Promise<ActionReturnTypeForOptions<OP>>;
   }
 }
 
 /**
- * Transitions the rollout gate to the next phase (0->1->2->3) with optional human approval.
+ * Record a verified crosswalk edge from ISO3166-MDV.
  *
  * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
  * can change the behavior of the applied action. If prefills are configured, null prevents them
  * from being applied. If a parameter modifies an object's property, null will clear the data from
  * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"boolean">} approvalRequired
+ * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
+ * @param {ActionParam.PrimitiveType<"string">} [conceptNodeId]
  * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
- * @param {ActionParam.PrimitiveType<"integer">} currentPhase
+ * @param {ActionParam.PrimitiveType<"string">} crosswalkEdgeId
  * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
- * @param {ActionParam.PrimitiveType<"string">} entityId
  * @param {ActionParam.PrimitiveType<"string">} executionMode
- * @param {ActionParam.PrimitiveType<"string">} gateStatus
  * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"timestamp">} [lastTransitionTimestamp]
- * @param {ActionParam.PrimitiveType<"string">} [transitionReason]
+ * @param {ActionParam.PrimitiveType<"string">} mappingRelation
+ * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
+ * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
+ * @param {ActionParam.PrimitiveType<"string">} targetConceptCode
+ * @param {ActionParam.PrimitiveType<"string">} targetSchemeCode
  * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
  * @param {ActionParam.PrimitiveType<"string">} validationDigest
  */
-export interface advancePhaseRolloutGate extends ActionDefinition<advancePhaseRolloutGate.Signatures> {
+export interface recordCrosswalkEdge extends ActionDefinition<recordCrosswalkEdge.Signatures> {
   __DefinitionMetadata?: {
-    apiName: 'advancePhaseRolloutGate';
-    description: 'Transitions the rollout gate to the next phase (0->1->2->3) with optional human approval.';
-    displayName: 'Advance Phase Rollout Gate';
+    apiName: 'recordCrosswalkEdge';
+    description: 'Record a verified crosswalk edge from ISO3166-MDV.';
+    displayName: 'Record Crosswalk Edge';
     modifiedEntities: {
-      PhaseRolloutGate: {
+      Iso3166MdvCrosswalkEdge: {
         created: true;
         modified: false;
       };
     };
-    parameters: advancePhaseRolloutGate.ParamsDefinition;
-    rid: 'ri.action.advance-phase-rollout-gate';
+    parameters: recordCrosswalkEdge.ParamsDefinition;
+    rid: 'ri.action.record-crosswalk-edge';
     status: 'ACTIVE';
     type: 'action';
-    unsanitizedApiName: 'advance-phase-rollout-gate';
+    unsanitizedApiName: 'record-crosswalk-edge';
 
-    signatures: advancePhaseRolloutGate.Signatures;
+    signatures: recordCrosswalkEdge.Signatures;
   };
-  apiName: 'advancePhaseRolloutGate';
+  apiName: 'recordCrosswalkEdge';
   type: 'action';
-  unsanitizedApiName: 'advance-phase-rollout-gate';
+  unsanitizedApiName: 'record-crosswalk-edge';
   osdkMetadata: typeof $osdkMetadata;
 }
 
-export const advancePhaseRolloutGate: advancePhaseRolloutGate = {
-  apiName: 'advancePhaseRolloutGate',
+export const recordCrosswalkEdge: recordCrosswalkEdge = {
+  apiName: 'recordCrosswalkEdge',
   type: 'action',
-  unsanitizedApiName: 'advance-phase-rollout-gate',
+  unsanitizedApiName: 'record-crosswalk-edge',
   osdkMetadata: $osdkMetadata,
 };
